@@ -1,0 +1,346 @@
+{
+  "format": "duocut.project",
+  "version": 4,
+  "app": {
+    "name": "DuoCut",
+    "version": "0.1.0"
+  },
+  "timebase": "us",
+  "fps": 30,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "media": [
+    {
+      "id": "m1",
+      "path": "content://media/external/video/media/10000123",
+      "kind": "video",
+      "dur_us": 12000000,
+      "w": 1920,
+      "h": 1080,
+      "fps": 30,
+      "proxy": "/data/user/0/com.xishensoft.duocut/files/proxy/m1.mp4"
+    },
+    {
+      "id": "m2",
+      "path": "content://media/external/video/media/10000124",
+      "kind": "video",
+      "dur_us": 8000000,
+      "w": 1920,
+      "h": 1080,
+      "fps": 30,
+      "proxy": "/data/user/0/com.xishensoft.duocut/files/proxy/m2.mp4"
+    },
+    {
+      "id": "m3",
+      "path": "/storage/emulated/0/DCIM/Camera/cover.jpg",
+      "kind": "image",
+      "w": 1920,
+      "h": 1080
+    },
+    {
+      "id": "m4",
+      "path": "/storage/emulated/0/Music/bgm.m4a",
+      "kind": "audio",
+      "dur_us": 185000000
+    },
+    {
+      "id": "m5",
+      "path": "/data/user/0/com.xishensoft.duocut/files/voice/narration-01.m4a",
+      "kind": "audio",
+      "dur_us": 6000000
+    }
+  ],
+  "tracks": [
+    {
+      "id": "v1",
+      "type": "video",
+      "name": "主轨",
+      "clips": [
+        {
+          "id": "c1",
+          "media": "m1",
+          "t_in": 0,
+          "t_out": 3000000,
+          "src_in": 1000000,
+          "src_out": 4000000,
+          "transform": {
+            "anchor": "mc",
+            "scale": 100,
+            "rot": 0,
+            "opacity": 100,
+            "dx": 0,
+            "dy": 0
+          },
+          "effects": [
+            {
+              "type": "fade",
+              "in_us": 300000,
+              "out_us": 0
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "media": "m2",
+          "t_in": 3000000,
+          "t_out": 6500000,
+          "src_in": 0,
+          "src_out": 3500000,
+          "transform": {
+            "anchor": "mc",
+            "scale": 100,
+            "rot": 0,
+            "opacity": 100,
+            "dx": 0,
+            "dy": 0
+          },
+          "effects": [
+            {
+              "type": "eq",
+              "brightness": 0.05,
+              "contrast": 1.1,
+              "saturation": 1.15
+            },
+            {
+              "type": "lut",
+              "file": "/storage/emulated/0/DCIM/luts/kodak.cube",
+              "strength": 1
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "media": "m3",
+          "t_in": 6500000,
+          "t_out": 9500000,
+          "src_in": 0,
+          "src_out": null,
+          "transform": {
+            "anchor": "mc",
+            "scale": 100,
+            "rot": 0,
+            "opacity": 100,
+            "dx": 0,
+            "dy": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "ov1",
+      "type": "overlay",
+      "name": "画中画",
+      "clips": [
+        {
+          "id": "o1",
+          "media": "m2",
+          "t_in": 2500000,
+          "t_out": 5500000,
+          "src_in": 5000000,
+          "src_out": 8000000,
+          "transform": {
+            "anchor": "tr",
+            "scale": 32,
+            "rot": 0,
+            "opacity": 100,
+            "dx": -4,
+            "dy": 4
+          },
+          "keyframes": {
+            "opacity": [
+              {
+                "t_us": 0,
+                "v": 0
+              },
+              {
+                "t_us": 400000,
+                "v": 100
+              },
+              {
+                "t_us": 2600000,
+                "v": 100
+              },
+              {
+                "t_us": 2900000,
+                "v": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "a1",
+      "type": "audio",
+      "name": "背景音乐",
+      "clips": [
+        {
+          "id": "a1c1",
+          "media": "m4",
+          "t_in": 0,
+          "t_out": 9500000,
+          "src_in": 0,
+          "role": "bgm",
+          "gain_db": -6,
+          "volume": 0.8,
+          "envelope": [
+            [
+              0,
+              0
+            ],
+            [
+              800000,
+              1
+            ],
+            [
+              8100000,
+              1
+            ],
+            [
+              9500000,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "type": "audio",
+      "name": "旁白",
+      "clips": [
+        {
+          "id": "a2c1",
+          "media": "m5",
+          "t_in": 1000000,
+          "t_out": 7000000,
+          "src_in": 0,
+          "role": "voice",
+          "gain_db": 3,
+          "volume": 1
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "type": "subtitle",
+      "name": "字幕",
+      "cues": [
+        {
+          "id": "s1c1",
+          "t_in": 500000,
+          "t_out": 2500000,
+          "text": "第一句话",
+          "style": "Default",
+          "overrides": {
+            "size": 56
+          }
+        },
+        {
+          "id": "s1c2",
+          "t_in": 2500000,
+          "t_out": 5000000,
+          "text": "第二句话，稍微长一点。",
+          "style": "Default"
+        },
+        {
+          "id": "s1c3",
+          "t_in": 5500000,
+          "t_out": 8000000,
+          "text": "第三句",
+          "style": "Emphasis"
+        }
+      ],
+      "styles": {
+        "Default": {
+          "font": "Noto Sans SC",
+          "size": 48,
+          "bold": false,
+          "italic": false,
+          "primary": "#FFFFFF",
+          "outline_color": "#000000",
+          "outline": 2.5,
+          "shadow_color": "#000000",
+          "shadow": 0,
+          "back_color": "#000000",
+          "back_opacity": 0,
+          "align": 2,
+          "margin_l": 3.1,
+          "margin_r": 3.1,
+          "margin_v": 3.7
+        },
+        "Emphasis": {
+          "font": "Noto Sans SC",
+          "size": 48,
+          "bold": true,
+          "italic": false,
+          "primary": "#FFD24A",
+          "outline_color": "#000000",
+          "outline": 2.5,
+          "shadow_color": "#000000",
+          "shadow": 0,
+          "back_color": "#000000",
+          "back_opacity": 0,
+          "align": 2,
+          "margin_l": 3.1,
+          "margin_r": 3.1,
+          "margin_v": 3.7
+        }
+      },
+      "default_style": "Default"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "tr1",
+      "type": "fade",
+      "from": {
+        "track": "v1",
+        "clip": "c1"
+      },
+      "to": {
+        "track": "v1",
+        "clip": "c2"
+      },
+      "dur_us": 300000
+    },
+    {
+      "id": "tr2",
+      "type": "wipeleft",
+      "from": {
+        "track": "v1",
+        "clip": "c2"
+      },
+      "to": {
+        "track": "v1",
+        "clip": "c3"
+      },
+      "dur_us": 250000
+    }
+  ],
+  "export": {
+    "preset": "generic",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "codec": "h264",
+    "crf": 20,
+    "audio_bitrate_kbps": 192
+  },
+  "extensions": {
+    "pic2video": {
+      "mode": "bgm",
+      "total_setting_us": 9500000,
+      "audio_start_us": 0,
+      "audio_len_us": 0,
+      "subtitle_path": "",
+      "narration": {
+        "path": "",
+        "dur_us": 0
+      },
+      "export_preset": "generic"
+    }
+  }
+}

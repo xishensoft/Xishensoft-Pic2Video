@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "app": {
+    "name": "Pic2Video",
+    "version": "1.3.2"
+  },
+  "fps": 30,
+  "mode": "free",
+  "audio_start": 0.0,
+  "audio_len": 0.0,
+  "total_setting": 10.0,
+  "clips": [
+    {
+      "path": "media/a-1080p.mp4",
+      "dur": 8.0,
+      "kind": "video",
+      "fade": false,
+      "xfade": false,
+      "xfade_name": "",
+      "xfade_dur": null,
+      "src_in": 1.0,
+      "src_out": 4.5,
+      "brightness": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "lut": ""
+    },
+    {
+      "path": "media/b-1080p.mp4",
+      "dur": 10.0,
+      "kind": "video",
+      "fade": true,
+      "xfade": true,
+      "xfade_name": "fade",
+      "xfade_dur": 0.5,
+      "src_in": 0.0,
+      "src_out": 2.5,
+      "brightness": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "lut": ""
+    },
+    {
+      "path": "media/c-cover.png",
+      "dur": 3.0,
+      "kind": "image",
+      "fade": false,
+      "xfade": false,
+      "xfade_name": "",
+      "xfade_dur": null,
+      "src_in": 0.0,
+      "src_out": null,
+      "brightness": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "lut": ""
+    }
+  ],
+  "audios": [
+    {
+      "path": "media/bgm.mp3",
+      "dur": 20.0,
+      "start": 0.0,
+      "volume": 0.8,
+      "gap": true,
+      "gain_db": 0.0,
+      "src_in": 0.0,
+      "points": []
+    }
+  ],
+  "overlays": [],
+  "subtitles": {
+    "path": "",
+    "cues": [],
+    "styles": {},
+    "default_style": "Default"
+  },
+  "narration": {
+    "path": "",
+    "dur": 0.0
+  },
+  "export_preset": "bilibili"
+}

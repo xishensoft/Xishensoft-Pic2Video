@@ -1,0 +1,998 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xishensoft/Xishensoft-Pic2Video/duocut/project-v4.schema.json",
+  "title": "DuoCut project v4",
+  "description": "DuoCut 工程格式 v4：整数微秒时间线、media 素材表、统一 tracks、边界转场、内嵌字幕。形状与取值在这里；跨字段语义（引用存在、同轨不重叠、转场相邻等，P1-P12）由 duocut/scripts/validate-project.py 检查。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "app",
+    "timebase",
+    "fps",
+    "canvas",
+    "media",
+    "tracks",
+    "transitions",
+    "export"
+  ],
+  "properties": {
+    "format": {
+      "const": "duocut.project"
+    },
+    "version": {
+      "const": 4
+    },
+    "app": {
+      "$ref": "#/$defs/app"
+    },
+    "timebase": {
+      "const": "us"
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 120
+    },
+    "canvas": {
+      "$ref": "#/$defs/size"
+    },
+    "media": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 512,
+      "items": {
+        "$ref": "#/$defs/media"
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 14,
+      "items": {
+        "$ref": "#/$defs/track"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/transition"
+      }
+    },
+    "export": {
+      "$ref": "#/$defs/export"
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+    },
+    "us": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400000000
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "w",
+        "h"
+      ],
+      "properties": {
+        "w": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 4096,
+          "multipleOf": 2
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 4096,
+          "multipleOf": 2
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "path",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "kind": {
+          "enum": [
+            "video",
+            "image",
+            "audio"
+          ]
+        },
+        "dur_us": {
+          "$ref": "#/$defs/us"
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 240
+        },
+        "proxy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      }
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchor",
+        "scale",
+        "rot",
+        "opacity",
+        "dx",
+        "dy"
+      ],
+      "properties": {
+        "anchor": {
+          "enum": [
+            "tl",
+            "tc",
+            "tr",
+            "ml",
+            "mc",
+            "mr",
+            "bl",
+            "bc",
+            "br"
+          ]
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 100
+        },
+        "rot": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "dx": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "dy": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_us",
+        "v"
+      ],
+      "properties": {
+        "t_us": {
+          "$ref": "#/$defs/us"
+        },
+        "v": {
+          "type": "number"
+        }
+      }
+    },
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/frame"
+      }
+    },
+    "keyframes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dx": {
+          "$ref": "#/$defs/frames"
+        },
+        "dy": {
+          "$ref": "#/$defs/frames"
+        },
+        "scale": {
+          "$ref": "#/$defs/frames"
+        },
+        "rot": {
+          "$ref": "#/$defs/frames"
+        },
+        "opacity": {
+          "$ref": "#/$defs/frames"
+        }
+      },
+      "minProperties": 1
+    },
+    "effect": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "brightness",
+            "contrast",
+            "saturation"
+          ],
+          "properties": {
+            "type": {
+              "const": "eq"
+            },
+            "brightness": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "contrast": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "saturation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "file"
+          ],
+          "properties": {
+            "type": {
+              "const": "lut"
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "in_us",
+            "out_us"
+          ],
+          "properties": {
+            "type": {
+              "const": "fade"
+            },
+            "in_us": {
+              "$ref": "#/$defs/us"
+            },
+            "out_us": {
+              "$ref": "#/$defs/us"
+            }
+          }
+        }
+      ]
+    },
+    "videoClip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "media",
+        "t_in",
+        "t_out",
+        "src_in",
+        "src_out",
+        "transform"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "media": {
+          "$ref": "#/$defs/id"
+        },
+        "t_in": {
+          "$ref": "#/$defs/us"
+        },
+        "t_out": {
+          "$ref": "#/$defs/us"
+        },
+        "src_in": {
+          "$ref": "#/$defs/us"
+        },
+        "src_out": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/us"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "keyframes": {
+          "$ref": "#/$defs/keyframes"
+        },
+        "effects": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/effect"
+          }
+        }
+      }
+    },
+    "audioClip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "media",
+        "t_in",
+        "t_out",
+        "role",
+        "gain_db"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "media": {
+          "$ref": "#/$defs/id"
+        },
+        "t_in": {
+          "$ref": "#/$defs/us"
+        },
+        "t_out": {
+          "$ref": "#/$defs/us"
+        },
+        "src_in": {
+          "$ref": "#/$defs/us"
+        },
+        "role": {
+          "enum": [
+            "bgm",
+            "voice",
+            "sfx"
+          ]
+        },
+        "gain_db": {
+          "type": "number",
+          "minimum": -24,
+          "maximum": 12
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "envelope": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/us"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            ],
+            "items": false
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "font",
+        "size",
+        "bold",
+        "italic",
+        "primary",
+        "outline_color",
+        "outline",
+        "shadow_color",
+        "shadow",
+        "back_color",
+        "back_opacity",
+        "align",
+        "margin_l",
+        "margin_r",
+        "margin_v"
+      ],
+      "properties": {
+        "font": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "size": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 160
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "primary": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "outline_color": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "outline": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "shadow_color": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "shadow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "back_color": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "back_opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "align": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "margin_l": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "margin_r": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "margin_v": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        }
+      }
+    },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "font": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "size": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 160
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "primary": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "outline_color": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "outline": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "shadow_color": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "shadow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "back_color": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+        },
+        "back_opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "align": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "margin_l": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "margin_r": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "margin_v": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        }
+      }
+    },
+    "cue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "t_in",
+        "t_out",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "t_in": {
+          "$ref": "#/$defs/us"
+        },
+        "t_out": {
+          "$ref": "#/$defs/us"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "style": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+        },
+        "overrides": {
+          "$ref": "#/$defs/overrides"
+        }
+      }
+    },
+    "trackCommon": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "video",
+            "overlay",
+            "audio",
+            "subtitle"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "clipTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "clips"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "video",
+            "overlay",
+            "audio"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "clips": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "audio"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "clips": {
+                "items": {
+                  "$ref": "#/$defs/audioClip"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "clips": {
+                "items": {
+                  "$ref": "#/$defs/videoClip"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "subtitleTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "cues",
+        "styles",
+        "default_style"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "subtitle"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "cues": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/cue"
+          }
+        },
+        "styles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_-]{1,32}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/style"
+          }
+        },
+        "default_style": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+        }
+      }
+    },
+    "track": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/clipTrack"
+        },
+        {
+          "$ref": "#/$defs/subtitleTrack"
+        }
+      ]
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "dur_us"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "fade",
+            "fadeblack",
+            "wipeleft",
+            "wiperight",
+            "wipeup",
+            "wipedown",
+            "slideleft",
+            "slideright",
+            "circleopen",
+            "circleclose",
+            "radial",
+            "pixelize"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/edge"
+        },
+        "to": {
+          "$ref": "#/$defs/edge"
+        },
+        "dur_us": {
+          "type": "integer",
+          "minimum": 100000,
+          "maximum": 3000000
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track",
+        "clip"
+      ],
+      "properties": {
+        "track": {
+          "$ref": "#/$defs/id"
+        },
+        "clip": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "codec"
+      ],
+      "properties": {
+        "preset": {
+          "enum": [
+            "generic",
+            "bilibili",
+            "douyin",
+            "channels",
+            "youtube"
+          ],
+          "default": "generic"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 4096,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 4096,
+          "multipleOf": 2
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 120
+        },
+        "codec": {
+          "enum": [
+            "h264",
+            "hevc"
+          ]
+        },
+        "crf": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 51,
+          "default": 20
+        },
+        "audio_bitrate_kbps": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 320,
+          "default": 192
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "type": "object"
+        }
+      },
+      "properties": {
+        "pic2video": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "bgm",
+                "material",
+                "total",
+                "free",
+                "voice"
+              ]
+            },
+            "total_setting_us": {
+              "$ref": "#/$defs/us"
+            },
+            "audio_start_us": {
+              "$ref": "#/$defs/us"
+            },
+            "audio_len_us": {
+              "$ref": "#/$defs/us"
+            },
+            "subtitle_path": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "narration": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                "dur_us": {
+                  "$ref": "#/$defs/us"
+                }
+              }
+            },
+            "export_preset": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        }
+      }
+    }
+  }
+}
