@@ -1,0 +1,57 @@
+=== 0 设备 ===
+  Moorechip Retroid Pocket Duo  Android 16 (API 36)
+  ABI=arm64-v8a  pid=7093
+
+=== 1 屏幕枚举 ===
+  getDisplays() 共 2 块
+  id=0  name=内置屏幕  [DEFAULT]
+     real=1920x1080  app=1920x1080  density=369dpi  rotation=1
+     refresh=120.00Hz  mode=1080x1920@120.00  state=2
+  id=2  name=内置屏幕#2
+     real=1280x960  app=1280x960  density=320dpi  rotation=0
+     refresh=120.00Hz  mode=1280x960@120.00  state=2
+  本窗口 bounds=1920x1080
+
+=== 2 副屏窗口 ===
+  Presentation: 已建立  displayId=2
+  副屏可画区: 1280x960
+  systemBars=Insets{left=0, top=0, right=0, bottom=0}  cutout=Insets{left=0, top=0, right=0, bottom=0}
+
+=== 3 两窗同 vsync ===
+  帧回调 7849 帧  avg=8.36ms p95=8.36ms max=8.36ms (~119.7fps)  超额帧=0
+  主屏绘制 7849 次，副屏绘制 7849 次
+  同一 vsync 内两窗都提交: 7848/7849 (100.0%)
+
+=== 4 触摸 ===
+  触屏输入设备:
+    id=7  name=fts_ts  vendor=0000 product=0000  src=0x1103
+    id=8  name=fts_ts_sec  vendor=0000 product=0000  src=0x1103
+    id=11  name=Retroid Pocket Virtual Mouse  vendor=2022 product=3001  src=0x2002
+  最近主屏: （主屏未触摸）
+  最近副屏: touch dev=-1 (300,700) src=0x1002 tool=1
+
+=== 5 上屏播放 + 下屏操作 ===
+  surface=就绪  状态=播放中 1920x1080 10000ms
+
+=== 6 副屏 IME ===
+  副屏输入框 IME visible=false
+  主屏窗口 IME visible=false
+
+=== 7 30 分钟压测 ===
+  状态=未运行  上次: （未开始）
+CSV: （未开始）
+
+
+--- 事件日志 ---
+探针启动 pid=7093 Moorechip Retroid Pocket Duo Android 16 (API 36)
+ABI=arm64-v8a
+对 displayId=2（内置屏幕#2）建立 Presentation
+Surface 就绪
+副屏 Presentation 已显示 displayId=2
+导出报告: /storage/emulated/0/Android/data/com.xishensoft.duocut.probe/files/m0-report-20261204-200904.txt
+开始准备 1080p30 样片
+样片开始播放 播放中 1920x1080 10000ms
+导出报告: /storage/emulated/0/Android/data/com.xishensoft.duocut.probe/files/m0-report-20261204-200924.txt
+副屏输入框 IME visible=false
+已请求副屏输入框聚焦并弹键盘
+副屏输入框 IME visible=false

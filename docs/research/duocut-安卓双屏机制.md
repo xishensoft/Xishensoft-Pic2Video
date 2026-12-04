@@ -31,7 +31,7 @@
 | 5 | 同进程能同时画两块屏吗 | 能。两条路：主 Activity + 一个 `Presentation`（同进程两个 window），或两个 Activity（第二个 `setLaunchDisplayId`）。**2026-12-04 真机补注：Duo 副屏 `DisplayInfo.canHostTasks=false`，第二 Activity 那条路存疑，见 §3.3 的注** | [源码]+[厂商/社区源码]+[真机 dump] | §4 |
 | 6 | 副屏触摸谁收 | 触摸屏按**端口**绑定到 display（`/vendor/etc/input-port-associations.xml`），事件投给该 display 上有焦点的窗口；Duo 副屏触摸是独立设备 `fts_ts_sec` | [文档原文]+[厂商/社区源码] | §2.1 |
 | 7 | 焦点是全局还是每屏一个 | 默认全局一个「聚焦屏」；`config_perDisplayFocusEnabled` 可开多焦点，官方明确不建议在双屏设备上开 | [文档原文] | §2.2 |
-| 8 | 副屏能弹键盘吗 | 默认不能：IME 策略是 `DISPLAY_IME_POLICY_FALLBACK_DISPLAY` → 键盘回主屏；只有该 display 被设成 `LOCAL` 才在本屏弹，而 `setDisplayImePolicy` 是 `@hide` | [源码]+[文档原文] | §5.1 |
+| 8 | 副屏能弹键盘吗 | 不能，而且比预期更绝：策略是 `DISPLAY_IME_POLICY_FALLBACK_DISPLAY`（文档说回主屏），但 **2026-12-04 真机实测副屏 EditText 请求键盘后两块屏都不弹**（`mInputShown=false`、`mImeWindowVis=0`，路由已指向 display#2）；`setDisplayImePolicy` 是 `@hide` | [源码]+[文档原文]+[真机实测] | §5.1 |
 | 9 | 两屏 vsync 独立吗 | 不独立。官方原话：per-display VSYNC 不支持，所有屏都由主内屏 vsync 驱动 | [文档原文] | §4.5 |
 | 10 | 副屏起 Activity 要 NEW_TASK 吗 | 官方 launch policy 页没有这条要求；真正门槛是 display 归属/安全策略与 launchMode。民间说法未获文档支持 | [文档原文] | §1.4 |
 | 11 | 能截/录副屏画面吗 | 系统截屏默认只覆盖 display 0；`screencap -d` 要 64 位 SurfaceFlinger physical id | [厂商/社区源码] | §5.6 |
@@ -358,11 +358,11 @@ Choreographer 的粒度是「线程」而不是「display」：同进程两个 w
 
 | # | 坑 | 表现 | 依据 | 规避 |
 | --- | --- | --- | --- | --- |
-| 5.1 | 副屏拿不到 IME | 副屏输入框获得焦点后，软键盘出现在**主屏**，或干脆不出现 | IME 策略默认 `DISPLAY_IME_POLICY_FALLBACK_DISPLAY`（§5.1 详解） | 副屏不要放需要系统键盘的输入；自己画键盘，或把输入搬到主屏 |
+| 5.1 | 副屏拿不到 IME | **实测：干脆不出现**——副屏 EditText 聚焦并 `showSoftInput` 后，副屏与主屏 IME 都 `visible=false`，系统 `mInputShown=false`；`imeInputTarget` 指向副屏窗口但没输入法响应 | IME 策略默认 `DISPLAY_IME_POLICY_FALLBACK_DISPLAY`，实际连 fallback 都没落到主屏（§5.1 详解 + 2026-12-04 实测） | 副屏不要放需要系统键盘的输入；自己画键盘，或把输入搬到主屏 |
 | 5.2 | Presentation 生命周期 | 宿主 `onStop` 副屏黑掉；屏被移除直接 dismiss；厂商切屏模式下不可见 | `Presentation.java:263-352`；官方 occlude 规则 | 用 `hide()`/`show()` 而不是 `dismiss()`；在 `onStart/onStop` 里 park/unpark |
 | 5.3 | 旋转与分辨率/密度差异 | 上屏竖屏扫描 + `ROTATION_90`，下屏原生横屏；`369 dpi` vs `320 dpi`；dp 尺寸 833×468 vs 640×480 | [厂商/社区源码] §3.3 | 全部用 dp，别用 px；不要假设两屏 dp 尺寸相同；布局按「屏角色」而不是「屏尺寸」写 |
 | 5.4 | 触摸坐标/方向错位 | 触摸点偏转 90° 或偏移；副屏熄屏后触摸全丢 | 端口绑定 + 触摸固件方向独立于显示方向（Retroid add-on 要单刷触摸固件）；`sys.temp.disabled.touch` 会关掉触摸 | 触摸坐标一律用窗口本地坐标（系统已归一）；只在「整窗铺满该 display」的前提下按全屏比例映射；监听触摸是否被禁 |
-| 5.5 | insets 吃掉高度 | 副屏窗口实际只有 `1280×912` 而不是 `1280×960`，底部被 `NavigationBar2`（48px）占掉 | Android 16 起 `WindowManager.LayoutParams.fitInsetsTypes` 默认 `systemBars()` | 明确 `lp.fitInsetsTypes = 0`，或按 insets 自适应；别写死 `1280×960` |
+| 5.5 | insets 吃掉高度 | **对 `Presentation` 不成立**：2026-12-04 实测窗口 `fill 1280×960`、insets 全零；`1280×912` 是厂商副屏桌面 task 的 `overrideNonDecorFrame` | 那条 48px 属于 launcher 的 task 窗口，不是任意副屏窗口 | 画布按 1280×960 全幅设计；仍建议运行时读 insets 而不是写死 |
 | 5.6 | MediaCodec 输出面 | 两个窗口想显示同一解码帧，第二个窗口是黑的 | 一个 codec 只接受一个 output Surface | 两解码器 / GL 拷贝 / 副屏用代理帧（§4.4） |
 | 5.7 | 截屏与录屏 | `screencap` 只拿到主屏；`screencap -d` 报错或截到黑图 | 社区实测「只能截 display 0」；`screencap -d` 要 64 位 SurfaceFlinger physical id（从 `uniqueId` 去掉 `local:` 前缀拿到） | 要输出画面就自己 GL readback；不要依赖系统截屏做「导出预览截图」 |
 | 5.8 | 两窗口同时刷新的性能 | 副屏掉帧、主屏跟着卡 | 像素量：`1920×1080 + 1280×960 ≈ 3.3M px`，120Hz 下约 `396M px/s`；按 RGBA8888 估算约 `12.6 MB/帧`、`~1.5 GB/s` 带宽（[推断]，未实测） | 副屏限帧（30/60）、静态区域 `SurfaceView` 不重绘、两窗口共用一次合成结果 |
@@ -423,7 +423,7 @@ static int computeImeDisplayIdForTarget(int displayId, @NonNull ImeDisplayValida
 | --- | --- | --- |
 | 预览监视器、波形、直方图 | A | 纯输出，不需要焦点 |
 | 时间线拖动、裁切入点、拖拽转场 | A（够用）或 B（更稳） | 触摸可收，但拖动时不要抢焦点；若要做精细拖拽 + 撤消栈，B 的独立生命周期更省心 |
-| 字幕/重命名/搜索输入 | 不要放副屏 | IME 默认回主屏（§5.1），且 `setDisplayImePolicy` 是 hidden |
+| 字幕/重命名/搜索输入 | 不要放副屏 | 实测副屏请求键盘后两屏都不弹（§5.1），且 `setDisplayImePolicy` 是 hidden；只能主屏承载输入框或自绘键盘 |
 | 需要常驻、关掉主屏也要活着的东西 | B | Presentation 会随宿主 `onStop` |
 
 ### 6.3 必须写进架构的六条约束
