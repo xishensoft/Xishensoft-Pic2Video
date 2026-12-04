@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuoCut 下屏时间轴原型（RP Duo 1280×960）</title>
+<style>
+:root{--bg:#08090c;--panel:#151922;--line:#2a3040;--text:#e8ecf3;--dim:#98a2b3;--accent:#4c9dff;--sub:#8b6cff;--audio:#2fbf8f;--danger:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+.page{display:flex;gap:24px;padding:18px;align-items:flex-start}
+.side{width:280px;flex:0 0 280px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:18px;max-height:96vh;overflow:auto}
+.side h1{font-size:17px;margin:0 0 6px}
+.side p{font-size:12px;color:var(--dim);margin:0 0 12px}
+.side label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+.side select,.side input[type=range]{width:100%}
+.legend{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#log{list-style:none;padding:0;margin:10px 0 0;font-size:12px;color:var(--dim);max-height:200px;overflow:auto}
+#log li{border-top:1px solid #1f2431;padding:4px 0}
+.devices{display:flex;flex-direction:column;gap:26px}
+.devcap{font-size:12px;color:var(--dim);margin-bottom:6px}
+.screen{position:relative;overflow:hidden;background:#0f1218;border:1px solid #2b3040;border-radius:16px;transform-origin:top left}
+.upper{width:1920px;height:1080px;background:#000;cursor:default}
+.upbody{position:absolute;inset:0;background:linear-gradient(120deg,#1b2a4a,#3c1f4f 55%,#5a3320);transition:background .3s}
+.upgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:120px 120px}
+.uptitle{position:absolute;left:48px;top:40px;font-size:40px;color:rgba(255,255,255,.72)}
+.upbar{position:absolute;left:0;right:0;bottom:0;height:120px;display:flex;align-items:center;gap:24px;padding:0 40px;background:rgba(8,10,14,.78)}
+.upbar button{height:76px;padding:0 34px;font-size:32px;border-radius:14px;border:1px solid #38455c;background:#1a2130;color:#dfe7f5}
+.uptc{font-family:Consolas,monospace;font-size:44px;color:#cfe3ff;margin-left:auto}
+.inputbar{position:absolute;left:0;right:0;top:0;display:none;gap:16px;padding:24px 40px;background:rgba(8,10,14,.94);align-items:center;z-index:4}
+.inputbar.on{display:flex}
+.inputbar input{flex:1;height:72px;font-size:34px;padding:0 20px;border-radius:10px;border:1px solid #44506a;background:#12161f;color:#fff}
+.inputbar button{height:72px;padding:0 28px;font-size:30px;border-radius:12px;border:1px solid #3b4a63;background:#1c2637;color:#e6eefc}
+#lower{width:1280px;height:960px}
+.lhead{position:absolute;left:0;right:0;top:0;height:88px;display:flex;align-items:center;gap:16px;padding:0 24px;background:#12161f;border-bottom:1px solid #222a38;z-index:3}
+.proj{font-size:30px}
+.dirty{color:var(--accent);font-size:20px}
+.tc{margin-left:auto;font-family:Consolas,monospace;font-size:38px;color:#cfe3ff}
+.tl{position:absolute;left:0;right:0;top:88px;bottom:120px;background:#0c0f15;touch-action:none;user-select:none}
+.ruler{position:absolute;left:96px;right:0;top:0;height:46px;background:#10141c;border-bottom:1px solid #222a38;overflow:hidden}
+.tick{position:absolute;top:0;width:1px;background:#2a3040;height:12px}
+.ticklab{position:absolute;top:16px;font-size:20px;color:#7d8798;font-family:Consolas,monospace}
+.lanes{position:absolute;left:0;right:0;top:46px;bottom:0;overflow:hidden}
+.lane{position:relative;display:flex;border-bottom:1px solid #1a1f2b}
+.ltag{width:96px;flex:0 0 96px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#8d97a8;background:#10141c;border-right:1px solid #222a38}
+.lbody{position:relative;flex:1;overflow:hidden;background:repeating-linear-gradient(90deg,#0f131b 0 63px,#121722 63px 64px)}
+.clip{position:absolute;top:6px;bottom:6px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.22);cursor:grab;touch-action:none}
+.clip.sel{outline:3px solid var(--accent);outline-offset:-3px}
+.cname{position:absolute;left:14px;top:8px;font-size:20px;color:#eaf1ff;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 28px)}
+.ch{position:absolute;top:0;bottom:0;width:48px;background:rgba(0,0,0,.3)}
+.ch.l{left:0;border-right:1px solid rgba(255,255,255,.25)}
+.ch.r{right:0;border-left:1px solid rgba(255,255,255,.25)}
+.showhit .ch{background:rgba(76,157,255,.5)}
+.sub .cname{top:0;left:0;right:0;height:100%;display:flex;align-items:center;justify-content:center;max-width:none;text-align:center}
+.wave{position:absolute;left:0;right:0;bottom:6px;height:38%;opacity:.55;background:repeating-linear-gradient(90deg,rgba(255,255,255,.4) 0 3px,transparent 3px 9px)}
+.playhead{position:absolute;top:0;bottom:0;width:0;border-left:3px solid #ff5d5d;pointer-events:none;box-shadow:0 0 10px rgba(255,93,93,.85);z-index:2}
+.phcap{position:absolute;top:0;left:-14px;width:28px;height:28px;background:#ff5d5d;border-radius:0 0 8px 8px}
+.hintline{position:absolute;right:16px;bottom:8px;font-size:18px;color:#5f6a7d}
+.bar{position:absolute;left:0;right:0;bottom:0;height:120px;display:flex;gap:10px;padding:14px 18px;background:#12161f;border-top:1px solid #222a38;z-index:3}
+.bar button{flex:1;font-size:24px;border-radius:12px;border:1px solid #2f3a4d;background:#1a2130;color:#dfe7f5}
+.bar button:active{background:#26324a}
+.bar button.hot{background:#1f3a63;border-color:#4c9dff}
+.sheet{position:absolute;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:12px;padding:20px 24px;background:#151b26;border-top:1px solid #2b3446;z-index:6}
+.sheet.on{display:flex}
+.sheet textarea{width:100%;height:150px;font-size:28px;padding:12px;background:#0f141d;color:#fff;border:1px solid #333f55;border-radius:10px;font-family:inherit}
+.sheet .row{display:flex;gap:12px}
+.sheet .row button{flex:1;height:72px;font-size:24px;border-radius:12px;border:1px solid #3b4a63;background:#1c2637;color:#e6eefc}
+</style>
+</head>
+<body>
+<div class="page">
+<aside class="side">
+<h1>DuoCut 下屏时间轴原型</h1>
+<p>按 RP Duo 下屏 1280×960 / 320dpi 的像素 1:1 画。左侧控件只给评审用，不属于产品界面。所有手势都能真拖。</p>
+<label>布局模式</label>
+<select id="mode"><option value="M1">M1 单轨闭环</option><option value="M2">M2 多轨（3 视频轨）</option></select>
+<label>整屏缩放 <span id="scOut">45%</span></label>
+<input id="scale" type="range" min="25" max="100" step="5" value="45">
+<label>时间轴密度 <span id="zmOut">64</span> px/s</label>
+<input id="zoom" type="range" min="10" max="240" step="2" value="64">
+<label><input id="hit" type="checkbox"> 显示 48dp 可点区（96px）</label>
+<div class="legend">
+<span><i class="key" style="background:#2b5d8a"></i>V1 主轨（可裁剪、可排序）</span>
+<span><i class="key" style="background:#6b4a2b"></i>V2 / V3 上层（仅 M2）</span>
+<span><i class="key" style="background:#8b6cff"></i>字幕标记（点开侧栏）</span>
+<span><i class="key" style="background:#1f6b52"></i>A1 原声 + BGM</span>
+</div>
+<ul id="log"></ul>
+</aside>
+<main class="devices">
+<div class="dev">
+<div class="devcap">上屏 1920×1080 · 5.5 英寸 · 预览 + 时间码 + 播放控制</div>
+<div class="screen upper" id="up">
+<div class="upbody" id="upbody"><div class="upgrid"></div><div class="uptitle" id="uptitle">上屏预览（占位）</div></div>
+<div class="inputbar" id="inputbar"><input id="mainText" placeholder="字幕文本（主屏承载输入框）"><button id="saveText">保存</button><button id="cancelText">取消</button></div>
+<div class="upbar"><button id="upPrev">上一帧</button><button id="upPlay">播放</button><button id="upNext">下一帧</button><span class="uptc" id="upTc">00:00:03:12</span></div>
+</div>
+</div>
+<div class="dev">
+<div class="devcap">下屏 1280×960 · 4.0 英寸 · 时间轴 + 工具条 <span id="lowNote"></span></div>
+<div class="screen" id="lower">
+<div class="lhead"><span class="proj">未命名工程</span><span class="dirty">●</span><span class="tc" id="lowTc">00:00:03:12</span></div>
+<div class="tl" id="tl">
+<div class="ruler" id="ruler"></div>
+<div class="lanes" id="lanes"></div>
+<div class="playhead" id="ph"><div class="phcap"></div></div>
+<div class="hintline">拖白线定位 · 拖片段两端裁剪 · 双指缩放</div>
+</div>
+<div class="bar" id="bar"></div>
+<div class="sheet" id="sheet"><textarea id="cueText"></textarea><div class="row"><button id="toMain">去上屏改</button><button id="cueTime">时间不变</button><button id="closeSheet">关闭</button></div></div>
+</div>
+</div>
+</main>
+</div>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var FPS=30, TAGW=96, DUR=10;
+var LANES={v1:{label:"V1",h:300},v3:{label:"V3",h:148},v2:{label:"V2",h:148},sub:{label:"字幕",h:96},a1:{label:"A1",h:130}};
+var S={mode:"M1",zoom:64,scroll:0,ph:3.4,playing:false,sel:null,selCue:null,showHit:false,scale:0.45,
+ clips:[
+  {id:"v1a",track:"v1",start:0,dur:3.2,name:"A.MP4",tone:"#2b5d8a"},
+  {id:"v1b",track:"v1",start:3.2,dur:3.6,name:"B.MP4",tone:"#2b7d6a"},
+  {id:"v1c",track:"v1",start:6.8,dur:3.2,name:"C.MP4",tone:"#5a4a8a"},
+  {id:"v2a",track:"v2",start:1.2,dur:4.0,name:"叠加层",tone:"#6b4a2b"},
+  {id:"v3a",track:"v3",start:6.0,dur:2.4,name:"标题",tone:"#7a2b4a"},
+  {id:"s1",track:"sub",start:1.0,dur:1.2,text:"这是第一句字幕"},
+  {id:"s2",track:"sub",start:4.2,dur:1.6,text:"第二句字幕比较长，用来试换行"},
+  {id:"a1a",track:"a1",start:0,dur:10,name:"BGM.M4A",tone:"#1f6b52"}
+ ],hist:[],fut:[]};
+var tl=$("tl"), lanes=$("lanes"), ruler=$("ruler"), ph=$("ph");
+function el(tag,cls,text){var e=document.createElement(tag); if(cls){e.className=cls;} if(text!==undefined&&text!==null){e.textContent=text;} return e;}
+function pad(n){return (n<10?"0":"")+n;}
+function fmtTc(t){var f=Math.max(0,Math.round(t*FPS)), ff=f%FPS, s=Math.floor(f/FPS); return pad(Math.floor(s/60))+":"+pad(s%60)+":"+pad(ff);}
+function snap(t){return Math.max(0,Math.round(t*FPS)/FPS);}
+function log(msg){var li=el("li",null,new Date().toLocaleTimeString()+"  "+msg); $("log").insertBefore(li,$("log").firstChild);}
+function byId(id){for(var i=0;i<S.clips.length;i++){if(S.clips[i].id===id){return S.clips[i];}} return null;}
+function tracks(){return S.mode==="M1"?["v1","sub","a1"]:["v3","v2","v1","sub","a1"];}
+function itemsFor(k){return S.clips.filter(function(c){return c.track===k});}
+function viewW(){return 1280-TAGW;}
+function xToT(x){return S.scroll+(x-TAGW)/S.zoom;}
+function tToX(t){return TAGW+(t-S.scroll)*S.zoom;}
+function maxScroll(){return Math.max(0, DUR - viewW()/S.zoom + 1);}
+function clampScroll(){S.scroll=Math.min(Math.max(0,S.scroll),maxScroll());}
+function snapshot(){S.hist.push(JSON.stringify(S.clips)); if(S.hist.length>40){S.hist.shift();} S.fut=[];}
+function render(){
+  $("upTc").textContent=fmtTc(S.ph); $("lowTc").textContent=fmtTc(S.ph);
+  $("upPlay").textContent=S.playing?"暂停":"播放";
+  $("scOut").textContent=Math.round(S.scale*100)+"%";
+  $("zmOut").textContent=Math.round(S.zoom);
+  $("lowNote").textContent=S.mode==="M1"?"· M1：1 视频轨 + 字幕 + 1 音频":"· M2：3 视频轨 + 字幕 + 1 音频";
+  lanes.classList.toggle("showhit",S.showHit);
+  var active=null, best=-1;
+  S.clips.forEach(function(c){ if(c.track==="v1"&&S.ph>=c.start&&S.ph<c.start+c.dur&&c.start>=best){best=c.start;active=c;} });
+  $("upbody").style.background=active?"linear-gradient(120deg,"+active.tone+",#12161f 70%,#3c1f4f)":"linear-gradient(120deg,#1b2a4a,#3c1f4f 55%,#5a3320)";
+  $("uptitle").textContent=active?("上屏预览 · "+active.name):"上屏预览（占位）";
+  lanes.textContent="";
+  tracks().forEach(function(key){
+    var spec=LANES[key];
+    var hh=(S.mode==="M2"&&key.charAt(0)==="v")?148:spec.h;
+    var lane=el("div","lane"); lane.style.height=hh+"px";
+    lane.appendChild(el("div","ltag",spec.label));
+    var body=el("div","lbody"); body.dataset.track=key;
+    itemsFor(key).forEach(function(it){ body.appendChild(clipEl(it)); });
+    lane.appendChild(body); lanes.appendChild(lane);
+  });
+  ruler.textContent="";
+  var step=S.zoom>=140?1:S.zoom>=70?2:S.zoom>=35?5:10;
+  var from=Math.floor(S.scroll/step)*step, to=S.scroll+viewW()/S.zoom+1;
+  for(var t=from;t<=to;t+=step){
+    var x=(t-S.scroll)*S.zoom; if(x<0||x>viewW()){continue;}
+    var tick=el("div","tick"); tick.style.left=x+"px"; ruler.appendChild(tick);
+    var lab=el("div","ticklab","0:"+pad(t)); lab.style.left=(x+4)+"px"; ruler.appendChild(lab);
+  }
+  ph.style.left=(tToX(S.ph))+"px";
+  $("bar").querySelectorAll("button[data-id=play]").forEach(function(b){b.classList.toggle("hot",S.playing);});
+}
+function clipEl(it){
+  var c=el("div","clip"); c.dataset.id=it.id;
+  var w=Math.max(24,it.dur*S.zoom);
+  c.style.left=((it.start-S.scroll)*S.zoom)+"px"; c.style.width=w+"px";
+  if(it.track==="sub"){
+    var idx=S.clips.filter(function(x){return x.track==="sub"}).indexOf(it)+1;
+    c.classList.add("sub"); c.style.background="rgba(139,108,255,.55)"; c.style.borderColor="rgba(190,175,255,.6)";
+    c.style.width=Math.max(56,it.dur*S.zoom)+"px"; c.title=it.text||"";
+    c.appendChild(el("div","cname","字"+idx));
+  } else {
+    c.style.background="linear-gradient(180deg,"+it.tone+",#0d1a2c)";
+    c.appendChild(el("div","cname",it.name||""));
+    if(it.track==="a1"){ var wv=el("div","wave"); c.appendChild(wv); }
+    c.appendChild(el("div","ch l")); c.appendChild(el("div","ch r"));
+  }
+  if(S.sel===it.id){c.classList.add("sel");}
+  return c;
+}
+function sel(id){S.sel=id; render();}
+function resequence(){
+  var v=S.clips.filter(function(c){return c.track==="v1"}).sort(function(a,b){return a.start-b.start});
+  var t=0; v.forEach(function(c){c.start=t; t=Math.round((t+c.dur)*FPS)/FPS;});
+  S.clips.forEach(function(c){ if(c.track==="v1"&&v.indexOf(c)<0){ /* keep */ } });
+}
+var BTNS=[
+  {id:"undo",label:"撤销",act:undo},
+  {id:"redo",label:"重做",act:redo},
+  {id:"split",label:"分割",act:splitAtPh},
+  {id:"del",label:"删除",act:delSel},
+  {id:"add",label:"素材 +",act:addClip},
+  {id:"zo",label:"缩小",act:function(){S.zoom=Math.max(10,S.zoom/1.3); clampScroll(); render();}},
+  {id:"zi",label:"放大",act:function(){S.zoom=Math.min(240,S.zoom*1.3); clampScroll(); render();}},
+  {id:"fit",label:"全览",act:function(){S.zoom=Math.min(240,(viewW()-16)/DUR); S.scroll=0; render(); log("全览");}},
+  {id:"play",label:"播放",act:togglePlay}
+];
+function buildBar(){
+  var bar=$("bar");
+  BTNS.forEach(function(b){
+    var btn=el("button",null,b.label); btn.dataset.id=b.id;
+    btn.addEventListener("click",function(){b.act();});
+    bar.appendChild(btn);
+  });
+}
+function togglePlay(){
+  S.playing=!S.playing; lastTs=0;
+  if(S.playing){ if(S.ph>=DUR){S.ph=0;} requestAnimationFrame(tick); log("播放"); } else { log("暂停"); }
+  render();
+}
+var lastTs=0;
+function tick(ts){
+  if(!S.playing){return;}
+  if(!lastTs){lastTs=ts;}
+  var dt=(ts-lastTs)/1000; lastTs=ts;
+  S.ph=Math.min(DUR,S.ph+dt);
+  if(S.ph>=DUR){S.playing=false;}
+  render();
+  if(S.playing){requestAnimationFrame(tick);}
+}
+function splitAtPh(){
+  for(var i=0;i<S.clips.length;i++){
+    var c=S.clips[i];
+    if(c.track!=="v1"){continue;}
+    if(S.ph>c.start+0.05&&S.ph<c.start+c.dur-0.05){
+      snapshot();
+      var right={id:c.id+"-"+Date.now().toString(36),track:"v1",start:snap(S.ph),dur:snap(c.start+c.dur-S.ph),name:c.name,tone:c.tone};
+      c.dur=snap(S.ph-c.start);
+      S.clips.push(right); resequence(); S.sel=right.id; render();
+      log("在 "+fmtTc(S.ph)+" 分割 "+c.name);
+      return;
+    }
+  }
+  log("播放头不在任何视频段内");
+}
+function delSel(){
+  if(!S.sel){log("先点选一段"); return;}
+  snapshot();
+  S.clips=S.clips.filter(function(c){return c.id!==S.sel});
+  S.sel=null; resequence(); render(); log("删除选中段");
+}
+function addClip(){
+  snapshot();
+  var v=S.clips.filter(function(c){return c.track==="v1"});
+  var end=0; v.forEach(function(c){end=Math.max(end,c.start+c.dur);});
+  var item={id:"v1-"+Date.now().toString(36),track:"v1",start:snap(end),dur:2.4,name:"新素材",tone:"#2b7d6a"};
+  S.clips.push(item); S.sel=item.id; render(); log("追加素材到时间线尾部（M1 没有素材库）");
+}
+function undo(){ if(!S.hist.length){log("没有可撤销的了"); return;} S.fut.push(JSON.stringify(S.clips)); S.clips=JSON.parse(S.hist.pop()); S.sel=null; render(); log("撤销"); }
+function redo(){ if(!S.fut.length){log("没有可重做的了"); return;} S.hist.push(JSON.stringify(S.clips)); S.clips=JSON.parse(S.fut.pop()); S.sel=null; render(); log("重做"); }
+var ptrs=new Map(), drag=null, pinch=null;
+function devX(e){var r=tl.getBoundingClientRect(); return (e.clientX-r.left)/S.scale;}
+function dist(a,b){var dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy);}
+tl.addEventListener("pointerdown",function(e){
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{tl.setPointerCapture(e.pointerId);}catch(err){}
+  if(ptrs.size>=2){
+    var arr=Array.from(ptrs.values());
+    pinch={d:Math.max(1,dist(arr[0],arr[1])),zoom:S.zoom,t:xToT((arr[0].x+arr[1].x)/2-tl.getBoundingClientRect().left+0)};
+    drag=null; return;
+  }
+  var x=devX(e);
+  var clipNode=e.target.closest?e.target.closest(".clip"):null;
+  if(clipNode){
+    var it=byId(clipNode.dataset.id);
+    if(!it){return;}
+    S.sel=it.id;
+    if(it.track==="sub"){ openCue(it); render(); return; }
+    var r=clipNode.getBoundingClientRect();
+    var local=(e.clientX-r.left)/S.scale;
+    var w=r.width/S.scale;
+    var hw=Math.min(96,Math.max(24,w/3));
+    var mode=local<hw?"trimL":(local>w-hw?"trimR":"move");
+    snapshot();
+    drag={type:"clip",mode:mode,id:it.id,x0:x,start0:it.start,dur0:it.dur,moved:false};
+    render();
+    return;
+  }
+  S.ph=snap(xToT(x)); drag={type:"scrub"}; render();
+});
+tl.addEventListener("pointermove",function(e){
+  if(ptrs.has(e.pointerId)){ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); }
+  if(pinch&&ptrs.size>=2){
+    var arr=Array.from(ptrs.values());
+    var nz=Math.min(240,Math.max(10,pinch.zoom*dist(arr[0],arr[1])/pinch.d));
+    var midX=(arr[0].x+arr[1].x)/2 - tl.getBoundingClientRect().left;
+    if(midX>TAGW){ S.zoom=nz; S.scroll=Math.max(0,pinch.t-(midX-TAGW)/S.zoom); clampScroll(); render(); }
+    return;
+  }
+  if(!drag){return;}
+  if(drag.type==="scrub"){ S.ph=snap(Math.min(DUR,Math.max(0,xToT(devX(e))))); render(); return; }
+  var it=byId(drag.id); if(!it){return;}
+  var dt=(devX(e)-drag.x0)/S.zoom;
+  if(drag.mode==="move"){ it.start=Math.max(0,snap(drag.start0+dt)); drag.moved=true; }
+  else if(drag.mode==="trimL"){ var end0=drag.start0+drag.dur0; var ns=Math.min(end0-1/FPS,Math.max(0,snap(drag.start0+dt))); it.start=ns; it.dur=Math.max(1/FPS,end0-ns); drag.moved=true; }
+  else { it.dur=Math.max(1/FPS,snap(drag.dur0+dt)); drag.moved=true; }
+  render();
+});
+tl.addEventListener("pointerup",function(e){
+  ptrs.delete(e.pointerId);
+  if(ptrs.size<2){pinch=null;}
+  if(drag&&drag.type==="clip"&&drag.moved){
+    var it=byId(drag.id);
+    if(it){
+      if(drag.mode==="move"&&it.track==="v1"){ resequence(); log("移动段后重排：V1 保持首尾相接"); }
+      else if(drag.mode!=="move"){ log("裁剪 "+it.name+" → 时长 "+it.dur.toFixed(2)+"s"); }
+    }
+  }
+  drag=null; render();
+});
+tl.addEventListener("pointercancel",function(e){ ptrs.delete(e.pointerId); drag=null; pinch=null; render(); });
+tl.addEventListener("wheel",function(e){
+  e.preventDefault();
+  if(e.ctrlKey){
+    var r=tl.getBoundingClientRect(); var x=(e.clientX-r.left);
+    if(x<TAGW){return;}
+    var t=xToT(x);
+    S.zoom=Math.min(240,Math.max(10,S.zoom*(e.deltaY<0?1.1:0.9)));
+    S.scroll=Math.max(0,t-(x-TAGW)/S.zoom); clampScroll(); render();
+  } else { S.scroll+=e.deltaY/40; clampScroll(); render(); }
+},{passive:false});
+function openCue(it){
+  S.selCue=it.id;
+  $("cueText").value=it.text||"";
+  $("sheet").classList.add("on");
+  log("打开字幕条目（"+fmtTc(it.start)+"）");
+}
+$("closeSheet").addEventListener("click",function(){ $("sheet").classList.remove("on"); });
+$("cueTime").addEventListener("click",function(){ log("改时间：首版只显示，不在这里改"); });
+$("toMain").addEventListener("click",function(){
+  $("sheet").classList.remove("on");
+  $("inputbar").classList.add("on");
+  $("mainText").value=$("cueText").value;
+  $("mainText").focus();
+  log("把输入框搬到上屏（副屏键盘实测不弹）");
+});
+$("cancelText").addEventListener("click",function(){ $("inputbar").classList.remove("on"); });
+$("saveText").addEventListener("click",function(){
+  var it=byId(S.selCue); if(it){ it.text=$("mainText").value; }
+  $("inputbar").classList.remove("on"); render(); log("主屏输入保存到字幕条目");
+});
+$("upPlay").addEventListener("click",togglePlay);
+$("upPrev").addEventListener("click",function(){ S.ph=snap(Math.max(0,S.ph-1/FPS)); render(); });
+$("upNext").addEventListener("click",function(){ S.ph=snap(Math.min(DUR,S.ph+1/FPS)); render(); });
+$("mode").addEventListener("change",function(e){ S.mode=e.target.value; S.scroll=0; render(); log("切到 "+S.mode+" 布局"); });
+$("scale").addEventListener("input",function(e){ setScale(parseInt(e.target.value,10)/100); });
+$("zoom").addEventListener("input",function(e){ S.zoom=parseInt(e.target.value,10); clampScroll(); render(); });
+$("hit").addEventListener("change",function(e){ S.showHit=e.target.checked; render(); log(S.showHit?"显示 48dp 可点区":"隐藏可点区"); });
+function setScale(s){
+  S.scale=s;
+  $("up").style.zoom=s; $("lower").style.zoom=s;
+  render();
+}
+buildBar(); setScale(S.scale); render();
+log("原型就绪：拖白线、拖片段、拖两端裁剪、点字幕标记、切 M1/M2");
+})();
+</script>
+</body>
+</html>
