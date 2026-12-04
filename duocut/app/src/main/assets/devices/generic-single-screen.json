@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "generic-single-screen",
+  "name": "通用单屏（兜底）",
+  "kind": "fallback",
+  "notes": "手机、平板或副屏没枚举出来的情况：四个 pane 全叠在一块屏上，播放控制条压在上屏预览下沿，时间轴在下、工具条在最底。",
+  "match": { "displayCount": 1 },
+  "screens": [
+    { "role": "primary", "axis": "vertical", "scale": { "base": 1.0 },
+      "panes": [
+        { "role": "preview", "weight": 1 },
+        { "role": "transport", "weight": 0 },
+        { "role": "timeline", "weight": 1.2 },
+        { "role": "tools", "weight": 0 }
+      ] }
+  ],
+  "perf": { "tier": "mid" },
+  "ui": { "theme": "dark", "scaleOverrideRange": [0.9, 1.3], "timeline": { "densityPxPerSec": 48, "densityRange": [10, 240] } }
+}

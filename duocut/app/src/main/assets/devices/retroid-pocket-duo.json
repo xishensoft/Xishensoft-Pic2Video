@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "retroid-pocket-duo",
+  "name": "Retroid Pocket Duo（标准版）",
+  "vendor": "Moorechip / Retroid",
+  "kind": "device",
+  "notes": "M0 探针实测于 2026-12-04，serial 6ac9911d。副屏可画区为 1280x960 全幅、insets 全零，这是探针窗口自己的 WindowMetrics；不要改成 1280x912（那是厂商副屏桌面 task 的 overrideNonDecorFrame）。",
+  "match": {
+    "modelPatterns": ["Retroid Pocket Duo", "RP Duo"],
+    "displayCount": 2,
+    "fingerprint": {
+      "displays": [
+        { "widthPx": 1920, "heightPx": 1080, "densityDpi": 369 },
+        { "widthPx": 1280, "heightPx": 960, "densityDpi": 320 }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "role": "primary",
+      "axis": "vertical",
+      "scale": { "base": 1.0 },
+      "expect": {
+        "displayId": 0,
+        "widthPx": 1920,
+        "heightPx": 1080,
+        "densityDpi": 369,
+        "refreshRateHz": 120,
+        "rotation": 1,
+        "hasSystemBarsInset": false
+      },
+      "panes": [
+        { "role": "preview", "weight": 1 },
+        { "role": "transport", "weight": 0 }
+      ]
+    },
+    {
+      "role": "secondary",
+      "axis": "vertical",
+      "scale": { "base": 1.0 },
+      "expect": {
+        "displayId": 2,
+        "widthPx": 1280,
+        "heightPx": 960,
+        "densityDpi": 320,
+        "refreshRateHz": 120,
+        "rotation": 0,
+        "hasSystemBarsInset": false
+      },
+      "panes": [
+        { "role": "timeline", "weight": 1 },
+        { "role": "tools", "weight": 0 }
+      ]
+    }
+  ],
+  "perf": {
+    "tier": "high",
+    "proxyLongEdge": 720,
+    "maxCompositorLayers": 6,
+    "previewFps": 60
+  },
+  "ui": {
+    "theme": "dark",
+    "scaleOverrideRange": [0.9, 1.3],
+    "timeline": { "densityPxPerSec": 64, "densityRange": [10, 240] }
+  },
+  "input": {
+    "sources": [
+      { "kind": "touch", "name": "fts_ts", "displayRole": "primary", "port": 146 },
+      { "kind": "touch", "name": "fts_ts_sec", "displayRole": "secondary", "port": 147 },
+      { "kind": "gamepad", "name": "Retroid Pocket Controller", "note": "M0 只记到设备名，映射规则交 #53" },
+      { "kind": "mouse", "name": "Retroid Pocket Virtual Mouse", "note": "手柄模拟鼠标；M0 没验证它落在哪块屏" }
+    ]
+  }
+}
