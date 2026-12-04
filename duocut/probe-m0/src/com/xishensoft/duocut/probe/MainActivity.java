@@ -491,7 +491,7 @@ public class MainActivity extends Activity
         b.append("  主屏绘制 ").append(probe.mainDraws()).append(" 次，副屏绘制 ")
                 .append(probe.secondaryDraws()).append(" 次\n");
         long ticks = probe.ticks();
-        double pct = ticks == 0 ? 0.0 : 100.0 * probe.bothTicks() / ticks;
+        double pct = ProbeFormat.bothVsyncPercent(probe.bothTicks(), ticks);
         b.append(String.format(Locale.US, "  同一 vsync 内两窗都提交: %d/%d (%.1f%%)%n",
                 probe.bothTicks(), ticks, pct));
 

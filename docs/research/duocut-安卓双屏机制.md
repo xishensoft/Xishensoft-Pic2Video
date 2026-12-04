@@ -28,7 +28,7 @@
 | 2 | 是一个大逻辑屏切两半吗 | 不是。两块屏各自有 `DisplayInfo`、各自 `layerStack`（Duo：主 0、副 2）、各自 SurfaceFlinger port（146/147） | [厂商/社区源码] | §3.3 |
 | 3 | 副屏能当 Presentation 宿主吗 | 能，条件是厂商给打了 `FLAG_PRESENTATION` 且不是 `FLAG_PRIVATE`；两款掌机都满足 | [文档原文]+[源码] | §1.2 |
 | 4 | Presentation 是什么窗口 | `extends Dialog`，窗口类型 `TYPE_PRESENTATION`(2037) 或 `TYPE_PRIVATE_PRESENTATION`(2030)，`Gravity.FILL`，不抢输入焦点，会盖住同屏其它 activity | [源码] | §1.3 |
-| 5 | 同进程能同时画两块屏吗 | 能。两条路：主 Activity + 一个 `Presentation`（同进程两个 window），或两个 Activity（第二个 `setLaunchDisplayId`） | [源码]+[厂商/社区源码] | §4 |
+| 5 | 同进程能同时画两块屏吗 | 能。两条路：主 Activity + 一个 `Presentation`（同进程两个 window），或两个 Activity（第二个 `setLaunchDisplayId`）。**2026-12-04 真机补注：Duo 副屏 `DisplayInfo.canHostTasks=false`，第二 Activity 那条路存疑，见 §3.3 的注** | [源码]+[厂商/社区源码]+[真机 dump] | §4 |
 | 6 | 副屏触摸谁收 | 触摸屏按**端口**绑定到 display（`/vendor/etc/input-port-associations.xml`），事件投给该 display 上有焦点的窗口；Duo 副屏触摸是独立设备 `fts_ts_sec` | [文档原文]+[厂商/社区源码] | §2.1 |
 | 7 | 焦点是全局还是每屏一个 | 默认全局一个「聚焦屏」；`config_perDisplayFocusEnabled` 可开多焦点，官方明确不建议在双屏设备上开 | [文档原文] | §2.2 |
 | 8 | 副屏能弹键盘吗 | 默认不能：IME 策略是 `DISPLAY_IME_POLICY_FALLBACK_DISPLAY` → 键盘回主屏；只有该 display 被设成 `LOCAL` 才在本屏弹，而 `setDisplayImePolicy` 是 `@hide` | [源码]+[文档原文] | §5.1 |
@@ -231,7 +231,7 @@ Duo 的社区硬件文档给出的矩阵（[厂商/社区源码](https://github.
 | SurfaceFlinger port / uniqueId | `146` / `local:4630947039571902866` | `147` / `local:4630946671160541331` |
 | layer stack | `0` | `2` |
 | 刷新率模式 | `120.00001 Hz` / `60.000004 Hz` | `120.00001 Hz` / `60.000004 Hz` |
-| 系统栏 | StatusBar `[0,0][1920,55]` + NavigationBar0（55px） | NavigationBar2 `[0,912][1280,960]`（48px / 24dp）+ 左右 69px 手势 insets |
+| 系统栏 | StatusBar `[0,0][1920,55]` + NavigationBar0（55px） | NavigationBar2 `[0,912][1280,960]`（48px / 24dp）。**2026-12-04 真机实测：水平 insets 是 0，没有左右 69px 手势区**（`overrideNonDecorInsets=[0,0][0,48]`） |
 | 触摸设备 | `fts_ts`（event5，视口 INTERNAL） | `fts_ts_sec`（event6，视口 EXTERNAL displayId=2） |
 
 同一份文档里最关键的一句，直接决定「能不能在副屏跑普通 Activity」：
@@ -239,6 +239,8 @@ Duo 的社区硬件文档给出的矩阵（[厂商/社区源码](https://github.
 > 「Although `DisplayInfo` on Display `2` reports `FLAG_PRESENTATION`, `WindowManager` organizes a full `DefaultTaskDisplayArea` on `mDisplayId=2 (organized)` (`SecondaryDisplayLauncher` + standard user app tasks), so `IActivityTaskManager.getAllRootTaskInfosOnDisplay(2)` and `moveRootTaskToDisplay(taskId, 2)` work directly.」
 
 即：**Duo 的副屏既是 presentation display（能放 Presentation），又组织了完整的任务区域（能放 Activity）**。两条渲染路径在 Duo 上都成立。
+
+> **2026-12-04 真机只读核查（RP Duo，Android 16 / API 36）补一条反证**：`dumpsys display` 里 display 2 的 `DisplayInfo` 写着 `canHostTasks=false`，而同一块屏上仍在跑厂商副屏桌面 `local.thor.home.mac/local.thor.home.MenuActivity`（t624）。两条证据并存，说明「有完整 task display area」不等于「第三方 app 可以往这块屏起 Activity」——厂商桌面很可能是系统权限下的特殊任务。**所以路线 B 从「都成立」降级为「待验」**：真机上先用 `ActivityManager#isActivityStartAllowedOnDisplay` 预检查，再用 `ActivityOptions.setLaunchDisplayId` 实测。首版押 Presentation 因此更稳。
 
 另外还有两条只在这台机器上成立的数字：`DisplayManager` 亮度区间两屏都是 `[0.0 .. 1.0]`（上屏 `default=0.3976`、`max=1.0`/782.4 nits；下屏 `default=0.5`）；熄屏靠内核背光电源轨 `/sys/class/backlight/panel{0,1}-backlight/bl_power`（`brightness` 上限分别 `8191` / `3445`），配合 `sys.temp.disabled.touch`。固件指纹 `RPDuo_V1.0.0.108_20261018_123919_user`，系统 app `com.retroidpocket.dualscreen.assistant`（`persistent="true"`、`android.uid.system`）。
 
@@ -413,7 +415,7 @@ static int computeImeDisplayIdForTarget(int displayId, @NonNull ImeDisplayValida
 **副屏 UI 需不需要系统键盘或独立生命周期？**
 
 - 都不需要 → **路线 A（Presentation）**。理由：同进程、同一个 ViewModel、不用管任务栈；触摸能收到（Tandem 在 Thor 上 override `dispatchTouchEvent` 证明过）；`hide()/show()` 就能随宿主前后台。
-- 需要任何一个 → **路线 B（第二个 Activity）**。Duo 的副屏有完整 task display area，这是正规路径；manifest 允许多实例，共享 Application 级单例，接受「两个 activity 同时 resumed」。
+- 需要任何一个 → **路线 B（第二个 Activity）**。Duo 的副屏有完整 task display area，这是正规路径；manifest 允许多实例，共享 Application 级单例，接受「两个 activity 同时 resumed」。**注意**：2026-12-04 真机 `DisplayInfo` 的 `canHostTasks=false` 让这条路存疑（见 §3.3 的注），真机上先 `isActivityStartAllowedOnDisplay` 探一次再决定。
 
 对照到剪辑软件的具体面板：
 

@@ -28,3 +28,6 @@ Pic2Video-v*.zip
 
 # DuoCut 探针：内置样片由 build.ps1 用 ffmpeg 现生成，不进仓库
 duocut/probe-m0/assets/*.mp4
+# 真机只读 dump（adb shell dumpsys 抓下来的原文）不进仓库
+duocut/probe-m0/.device/
+duocut/probe-m0/verify/build/

@@ -68,8 +68,7 @@ public final class Soak {
         path = f.getAbsolutePath();
         try {
             writer = new OutputStreamWriter(new FileOutputStream(f, false), "UTF-8");
-            writer.write("elapsed_s,frames,draw_main,draw_secondary,avg_ms,p95_ms,dropped,"
-                    + "java_heap_mb,native_heap_mb,temp_c,thermal_zone\n");
+            writer.write(ProbeFormat.csvHeader());
             writer.flush();
         } catch (IOException e) {
             writer = null;
@@ -111,11 +110,9 @@ public final class Soak {
         long javaHeap = rt.totalMemory() - rt.freeMemory();
         long nativeHeap = Debug.getNativeHeapAllocatedSize();
         Thermal t = readThermal();
-        String line = String.format(Locale.US,
-                "%.0f,%d,%d,%d,%.2f,%.2f,%d,%.1f,%.1f,%.1f,%s%n",
-                elapsed / 1000.0, probe.totalFrames(), probe.mainDraws(), probe.secondaryDraws(),
-                s.avgMs, s.p95Ms, s.droppedTicks,
-                javaHeap / 1048576.0, nativeHeap / 1048576.0, t.celsius, t.zone);
+        String line = ProbeFormat.csvRow(elapsed / 1000.0, probe.totalFrames(), probe.mainDraws(),
+                probe.secondaryDraws(), s.avgMs, s.p95Ms, s.droppedTicks, javaHeap, nativeHeap,
+                t.celsius, t.zone);
         if (writer != null) {
             try {
                 writer.write(line);
@@ -171,17 +168,13 @@ public final class Soak {
             if (raw == null || raw.isEmpty()) {
                 continue;
             }
-            try {
-                double v = Double.parseDouble(raw.trim());
-                if (v > 1000) {
-                    v = v / 1000.0;
-                }
-                if (v > best) {
-                    best = v;
-                    bestName = type == null ? name : type.trim();
-                }
-            } catch (NumberFormatException ignored) {
-                // 有些 zone 不是数字
+            double v = ProbeFormat.parseTempCelsius(raw);
+            if (v < 0) {
+                continue;
+            }
+            if (v > best) {
+                best = v;
+                bestName = type == null ? name : type.trim();
             }
         }
         t.celsius = best;
