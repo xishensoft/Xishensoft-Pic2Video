@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 界面全在 Compose 里，这里只提供一个无 ActionBar 的深色底，避免启动白屏。 -->
+    <style name="Theme.DuoCut" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101214</item>
+    </style>
+</resources>

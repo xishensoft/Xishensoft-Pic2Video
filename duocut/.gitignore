@@ -1,0 +1,7 @@
+# Gradle 与 Android 本地产物
+.gradle/
+build/
+local.properties
+.kotlin/
+*.jks
+*.keystore

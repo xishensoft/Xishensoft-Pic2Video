@@ -1,0 +1,69 @@
+name: duocut-android
+
+# DuoCut 的独立构建：只碰 duocut/ 与 docs/duocut/ 的改动，不参与 P2V 的 Python CI，
+# 也不会因为改 pic2video.py 而跑一次 Android 构建。规则见 docs/duocut/工程骨架.md。
+
+on:
+  push:
+    paths:
+      - "duocut/**"
+      - "docs/duocut/**"
+      - ".github/workflows/duocut-android.yml"
+  pull_request:
+    paths:
+      - "duocut/**"
+      - "docs/duocut/**"
+      - ".github/workflows/duocut-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duocut-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: 构建与单元测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: duocut
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 单元测试
+        run: ./gradlew --no-daemon :core-model:test :core-project:test
+      - name: 编译 debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: lint
+        run: ./gradlew --no-daemon :app:lintDebug
+      - name: 上传 debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: duocut-debug-apk
+          path: duocut/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  contract:
+    name: 格式契约校验
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装校验依赖
+        run: pip install --disable-pip-version-check jsonschema
+      - name: v4 工程格式与 P2V 子集
+        run: python duocut/scripts/validate-project.py --samples --p2v-check
+      - name: 设备档案
+        run: python duocut/scripts/validate-device-profiles.py
